@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>KTMB Watcher</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        body { font-family: sans-serif; margin: 2rem; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 0.4rem 0.8rem; text-align: left; }
+        th { background: #f0f0f0; }
+        .error { color: #b00020; }
+        .meta { color: #666; font-size: 0.9rem; }
+    </style>
+</head>
+<body x-data="{
+    vehicles: [],
+    updatedAt: null,
+    error: null,
+    loading: true,
+    async load() {
+        try {
+            const res = await fetch('/api/vehicle-positions');
+            if (!res.ok) throw new Error('request failed: ' + res.status);
+            const data = await res.json();
+            this.vehicles = (data.entity || []).map(e => e.vehicle).filter(v => v);
+            this.updatedAt = new Date().toLocaleTimeString();
+            this.error = null;
+        } catch (e) {
+            this.error = e.message;
+        } finally {
+            this.loading = false;
+        }
+    }
+}" x-init="load(); setInterval(load, 15000)">
+    <h1>KTMB Watcher</h1>
+    <p class="meta" x-show="updatedAt">Last updated: <span x-text="updatedAt"></span></p>
+    <p x-show="loading">Loading vehicle positions...</p>
+    <p class="error" x-show="error" x-text="error"></p>
+
+    <table x-show="!loading && vehicles.length">
+        <thead>
+            <tr>
+                <th>Vehicle</th>
+                <th>Trip</th>
+                <th>Latitude</th>
+                <th>Longitude</th>
+                <th>Bearing</th>
+                <th>Speed</th>
+            </tr>
+        </thead>
+        <tbody>
+            <template x-for="v in vehicles" :key="v.vehicle?.id">
+                <tr>
+                    <td x-text="v.vehicle?.label || v.vehicle?.id"></td>
+                    <td x-text="v.trip?.tripId"></td>
+                    <td x-text="v.position?.latitude"></td>
+                    <td x-text="v.position?.longitude"></td>
+                    <td x-text="v.position?.bearing"></td>
+                    <td x-text="v.position?.speed"></td>
+                </tr>
+            </template>
+        </tbody>
+    </table>
+</body>
+</html>

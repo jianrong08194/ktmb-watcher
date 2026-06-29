@@ -1,0 +1,5 @@
+services:
+  ktmb-watcher:
+    build: .
+    ports:
+      - "8080:8080"
